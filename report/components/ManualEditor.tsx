@@ -13,7 +13,6 @@ import {
   SITE_COVER,
   emptyPage,
   manualFileName,
-  stepStarts,
   totalSteps,
   type Manual,
   type ManualLayout,
@@ -39,7 +38,6 @@ export default function ManualEditor({ initial }: { initial: Manual }) {
   const [preview, setPreview] = useState(false);
   const docRef = useRef<HTMLDivElement>(null);
 
-  const starts = stepStarts(m.pages);
   const total = totalSteps(m.pages);
 
   function patch(p: Partial<Manual>) {
@@ -310,7 +308,6 @@ export default function ManualEditor({ initial }: { initial: Manual }) {
             key={p.id}
             page={p}
             index={i}
-            start={starts[i]}
             count={m.pages.length}
             onPatch={(x) => patchPage(i, x)}
             onLayout={(l) => setLayout(i, l)}
@@ -409,7 +406,6 @@ function CoverField({ url, fallback, onChange }: { url: string; fallback: string
 function PageCard({
   page,
   index,
-  start,
   count,
   onPatch,
   onLayout,
@@ -422,7 +418,6 @@ function PageCard({
 }: {
   page: ManualPage;
   index: number;
-  start: number;
   count: number;
   onPatch: (p: Partial<ManualPage>) => void;
   onLayout: (l: ManualLayout) => void;
@@ -485,7 +480,7 @@ function PageCard({
       </div>
 
       <p className="mb-2 text-xs text-slate-400">
-        사진 {page.steps.length} / {cap}장 · 번호 {start}번부터
+        사진 {page.steps.length} / {cap}장 · 번호는 이 쪽에서 1~{cap}번
       </p>
 
       <div className={`grid gap-3 ${page.layout === "3x2" ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2"}`}>
@@ -502,12 +497,12 @@ function PageCard({
             <div key={i} className="rounded-xl border border-slate-200 p-2">
               <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-100 bg-slate-50">
                 {s.url ? (
-                  <Image src={s.url} alt={s.caption || `${start + i}단계`} fill className="object-cover" unoptimized />
+                  <Image src={s.url} alt={s.caption || `${i + 1}단계`} fill className="object-cover" unoptimized />
                 ) : (
                   <div className="grid h-full w-full place-items-center text-xs text-slate-300">사진 없음</div>
                 )}
                 <span className="absolute left-1.5 top-1.5 grid h-5 min-w-5 place-items-center rounded bg-[#0f2c5c] px-1 text-[10px] font-bold text-white">
-                  {start + i}
+                  {i + 1}
                 </span>
                 <button
                   onClick={() => onRemoveStep(i)}
@@ -520,7 +515,7 @@ function PageCard({
               <input
                 value={s.caption ?? ""}
                 onChange={(e) => onCaption(i, e.target.value)}
-                placeholder={`${start + i}단계 설명`}
+                placeholder={`${i + 1}단계 설명`}
                 className="mt-1.5 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-slate-300"
               />
               <div className="mt-1 flex gap-1">

@@ -17,7 +17,6 @@ import {
   dotDate,
   gridBox,
   infoPairs,
-  stepStarts,
   type Manual,
   type ManualPage,
   type ManualStep,
@@ -235,7 +234,7 @@ function Overview({ m }: { m: Manual }) {
         );
       })}
 
-      <Badge y={badgeY} text="작동 순서" hint="사진에 붙은 번호와 같은 순서입니다" />
+      <Badge y={badgeY} text="작동 순서" hint={m.pages.length > 1 ? "번호는 「쪽-사진번호」 입니다" : "사진에 붙은 번호와 같은 순서입니다"} />
 
       {steps.length === 0 ? (
         <Abs x={L.PAD} y={listY} w={CONTENT_W} h={40} style={{ display: "flex", alignItems: "center", fontSize: 13, color: c(L.FAINT) }}>
@@ -247,7 +246,7 @@ function Overview({ m }: { m: Manual }) {
           const row = i < rows ? i : i - rows;
           return (
             <Abs
-              key={s.n}
+              key={s.key}
               x={L.PAD + col * (colW + 20)}
               y={listY + row * lineH}
               w={colW}
@@ -270,7 +269,7 @@ function Overview({ m }: { m: Manual }) {
                   padding: "0 4px",
                 }}
               >
-                {s.n}
+                {s.label}
               </span>
               <span style={{ fontSize: font, color: c(L.INK), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.text}</span>
             </Abs>
@@ -336,11 +335,10 @@ function StepCell({ x, y, w, h, step, n }: { x: number; y: number; w: number; h:
   );
 }
 
-function PhotoPage({ m, page, start, index, total }: { m: Manual; page: ManualPage; start: number; index: number; total: number }) {
+function PhotoPage({ m, page, index, total }: { m: Manual; page: ManualPage; index: number; total: number }) {
   const g = gridBox(page.layout);
   const cap = LAYOUT_CAP[page.layout];
   const cells: (ManualStep | null)[] = Array.from({ length: cap }, (_, i) => page.steps[i] ?? null);
-  const last = start + Math.max(page.steps.length, 1) - 1;
 
   return (
     <div className="pdf-page" style={pageStyle}>
@@ -349,12 +347,12 @@ function PhotoPage({ m, page, start, index, total }: { m: Manual; page: ManualPa
       <Badge
         y={L.BADGE_Y}
         text={page.heading.trim() || `${index + 1}쪽`}
-        hint={page.steps.length ? `${start} ~ ${last}단계` : "단계 없음"}
+        hint={page.steps.length > 1 ? `1 ~ ${page.steps.length}단계` : page.steps.length === 1 ? "1단계" : "단계 없음"}
         right={`${index + 1} / ${total}`}
       />
       {cells.map((s, i) => {
         const p = cellXY(page.layout, i);
-        return <StepCell key={i} x={p.x} y={p.y} w={p.w} h={p.h} step={s} n={start + i} />;
+        return <StepCell key={i} x={p.x} y={p.y} w={p.w} h={p.h} step={s} n={i + 1} />;
       })}
       {g.note && <NoteBox {...g.note} label={LAYOUT_NOTE_LABEL[page.layout]} text={page.note} />}
       {g.panel && <NoteBox {...g.panel} label={LAYOUT_NOTE_LABEL[page.layout]} text={page.note} />}
@@ -364,13 +362,12 @@ function PhotoPage({ m, page, start, index, total }: { m: Manual; page: ManualPa
 
 // ── 문서 ───────────────────────────────────────────────────────────
 const ManualDocument = forwardRef<HTMLDivElement, { manual: Manual }>(function ManualDocument({ manual }, ref) {
-  const starts = stepStarts(manual.pages);
   return (
     <div ref={ref} style={{ fontFamily: "var(--font-noto), 'Malgun Gothic', sans-serif" }}>
       <Cover m={manual} />
       {manual.overview && <Overview m={manual} />}
       {manual.pages.map((p, i) => (
-        <PhotoPage key={p.id} m={manual} page={p} start={starts[i]} index={i} total={manual.pages.length} />
+        <PhotoPage key={p.id} m={manual} page={p} index={i} total={manual.pages.length} />
       ))}
     </div>
   );

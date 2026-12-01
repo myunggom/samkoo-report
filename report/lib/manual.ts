@@ -303,31 +303,30 @@ export function fillManual(m: Manual): Manual {
   };
 }
 
-/** 페이지마다 「몇 번부터 시작하는지」 — 번호는 쪽을 넘어가도 이어진다. */
-export function stepStarts(pages: ManualPage[]): number[] {
-  const out: number[] = [];
-  let n = 1;
-  for (const p of pages) {
-    out.push(n);
-    n += p.steps.length;
-  }
-  return out;
-}
+// 사진 번호는 **쪽마다 1번부터 다시 시작한다**(3x2 는 1~6, 2x2 는 1~4).
+// 쪽을 넘어가며 이어 붙이지 않는다 — 한 쪽이 한 묶음으로 읽혀야 하기 때문이다.
 
 export function totalSteps(pages: ManualPage[]): number {
   return pages.reduce((s, p) => s + p.steps.length, 0);
 }
 
-/** 모든 단계를 번호 붙은 한 줄로 — 개요 페이지의 「작동 순서」 표 */
-export function allSteps(pages: ManualPage[]): { n: number; text: string }[] {
-  const out: { n: number; text: string }[] = [];
-  let n = 1;
-  for (const p of pages) {
-    for (const s of p.steps) {
-      out.push({ n, text: (s.caption || "").trim() || "(설명 없음)" });
-      n += 1;
-    }
-  }
+/**
+ * 개요 페이지의 「작동 순서」 표.
+ * 사진 번호가 쪽마다 1번부터 다시 시작하므로, 쪽이 여러 장이면
+ * 어느 쪽의 몇 번인지 알 수 있게 「쪽-번호」(예: 2-3) 로 적는다.
+ */
+export function allSteps(pages: ManualPage[]): { key: string; label: string; text: string }[] {
+  const out: { key: string; label: string; text: string }[] = [];
+  const many = pages.length > 1;
+  pages.forEach((p, pi) => {
+    p.steps.forEach((s, i) => {
+      out.push({
+        key: `${pi}-${i}`,
+        label: many ? `${pi + 1}-${i + 1}` : String(i + 1),
+        text: (s.caption || "").trim() || "(설명 없음)",
+      });
+    });
+  });
   return out;
 }
 

@@ -27,7 +27,6 @@ import {
   gridBox,
   infoPairs,
   manualFileName,
-  stepStarts,
   type Manual,
   type ManualPage,
 } from "@/lib/manual";
@@ -263,7 +262,7 @@ function buildOverview(pptx: PptxGenJS, m: Manual, logo?: Img) {
 
   const tableH = pairH + wide.length * L.INFO_WIDE_H;
   const badgeY = L.INFO_Y + tableH + 14;
-  badge(s, pptx, badgeY, "작동 순서", "사진에 붙은 번호와 같은 순서입니다");
+  badge(s, pptx, badgeY, "작동 순서", m.pages.length > 1 ? "번호는 「쪽-사진번호」 입니다" : "사진에 붙은 번호와 같은 순서입니다");
 
   const listY = badgeY + L.BADGE_H + 14;
   const listH = PAGE_BOTTOM - listY;
@@ -281,9 +280,9 @@ function buildOverview(pptx: PptxGenJS, m: Manual, logo?: Img) {
     const row = i < rows ? i : i - rows;
     const x = L.PAD + col * (colW + 20);
     const y = listY + row * lineH;
-    const bw = Math.max(22, String(st.n).length * 8 + 14);
+    const bw = Math.max(22, st.label.length * 8 + 14);
     rect(s, pptx, { x, y: y + (lineH - 18) / 2, w: bw, h: 18 }, { fill: L.NAVY, radius: 4 });
-    txt(s, String(st.n), { x, y: y + (lineH - 18) / 2, w: bw, h: 18 }, { size: font - 2, bold: true, color: "FFFFFF", align: "center" });
+    txt(s, st.label, { x, y: y + (lineH - 18) / 2, w: bw, h: 18 }, { size: font - 2, bold: true, color: "FFFFFF", align: "center" });
     txt(s, st.text, { x: x + bw + 9, y, w: colW - bw - 9, h: lineH }, { size: font, shrink: true, wrap: false });
     rect(s, pptx, { x, y: y + lineH - 1, w: colW, h: 1 }, { fill: L.LINE });
   });
@@ -294,7 +293,6 @@ function buildPhotoPage(
   pptx: PptxGenJS,
   m: Manual,
   page: ManualPage,
-  start: number,
   index: number,
   total: number,
   imgs: Map<string, Img>,
@@ -304,13 +302,12 @@ function buildPhotoPage(
   pageHead(s, pptx, logo, displayTitle(m), m.purpose?.trim() || m.building);
   infoTable(s, pptx, m, L.INFO_Y);
 
-  const last = start + Math.max(page.steps.length, 1) - 1;
   badge(
     s,
     pptx,
     L.BADGE_Y,
     page.heading.trim() || `${index + 1}쪽`,
-    page.steps.length ? `${start} ~ ${last}단계` : "단계 없음",
+    page.steps.length > 1 ? `1 ~ ${page.steps.length}단계` : page.steps.length === 1 ? "1단계" : "단계 없음",
     `${index + 1} / ${total}`,
   );
 
@@ -331,7 +328,7 @@ function buildPhotoPage(
     rect(s, pptx, { x: p.x + 1, y: barY, w: p.w - 2, h: L.CAP_BAR_H }, { fill: "000000", alpha: L.CAP_ALPHA });
     const numBox = { x: p.x + 12, y: barY + (L.CAP_BAR_H - L.NUM) / 2, w: L.NUM, h: L.NUM };
     rect(s, pptx, numBox, { ellipse: true, line: "FFFFFF", lineW: 0.75 });
-    txt(s, String(start + i), numBox, { size: 10, bold: true, color: "FFFFFF", align: "center" });
+    txt(s, String(i + 1), numBox, { size: 10, bold: true, color: "FFFFFF", align: "center" });
     const capW = capBoxWidth(p.w);
     const cap = fitCaption(step.caption?.trim() || "설명 없음", capW);
     txt(
@@ -360,8 +357,7 @@ export async function buildManualPptx(m: Manual): Promise<{ blob: Blob; fileName
 
   buildCover(pptx, m, imgs, logo ?? undefined);
   if (m.overview) buildOverview(pptx, m, logo ?? undefined);
-  const starts = stepStarts(m.pages);
-  m.pages.forEach((p, i) => buildPhotoPage(pptx, m, p, starts[i], i, m.pages.length, imgs, logo ?? undefined));
+  m.pages.forEach((p, i) => buildPhotoPage(pptx, m, p, i, m.pages.length, imgs, logo ?? undefined));
 
   const blob = (await pptx.write({ outputType: "blob" })) as Blob;
   return { blob, fileName: manualFileName(m, "pptx") };
